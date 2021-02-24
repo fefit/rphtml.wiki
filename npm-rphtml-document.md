@@ -1,0 +1,232 @@
+# rphtml
+
+A html parser written in rust, build wasm code for npm package.
+
+[![npm version](https://badge.fury.io/js/rphtml.svg)](https://badge.fury.io/js/rphtml)
+[![Build Status](https://travis-ci.org/fefit/rphtml.svg?branch=master)](https://travis-ci.com/github/fefit/rphtml)
+[![codecov](https://codecov.io/gh/fefit/rphtml/branch/master/graph/badge.svg)](https://codecov.io/gh/fefit/rphtml)
+
+## Use in node
+
+```bash
+# npm
+npm install rphtml --save
+
+# yarn
+yarn add rphtml
+```
+
+```javascript
+import rphtml from "rphtml";
+const htmlCode = `
+<div class="header">
+  <!--header-->
+  <h3>this is header.</h3 >
+</div>
+`;
+const ast = rphtml.parse(htmlCode, {
+  allow_self_closing: true,
+  auto_fix_unclosed_tag: true,
+  auto_fix_unexpected_endtag: true,
+  auto_fix_unescaped_lt: true,
+  named_tag_uuid: true
+});
+
+const jsonData = ast.toJson();
+console.log(jsonData);
+/*
+// will output like this
+{ tag_index: 0,
+  depth: 0,
+  node_type: 'AbstractRoot',
+  begin_at: { line_no: 1, col_no: 0, index: 0 },
+  end_at: { line_no: 6, col_no: 0, index: 72 },
+  childs:
+   [ { tag_index: 0,
+       depth: 1,
+       node_type: 'SpacesBetweenTag',
+       begin_at: [Object],
+       end_at: [Object],
+       content: [Array] },
+     { tag_index: 1,
+       depth: 2,
+       node_type: 'Tag',
+       begin_at: [Object],
+       end_at: [Object],
+       end_tag: [Object],
+       childs: [Array],
+       meta: [Object] },
+     { tag_index: 0,
+       depth: 1,
+       node_type: 'SpacesBetweenTag',
+       begin_at: [Object],
+       end_at: [Object],
+       content: [Array] } ] }
+*/
+
+const code = ast.render(nodeList, {
+  always_close_void: false,
+  lowercase_tagname: true,
+  minify_spaces: true,
+  remove_attr_quote: false,
+  remove_comment: false,
+  remove_endtag_space: true,
+});
+console.log(code);
+
+/*
+// output
+<div class="header"><!--header--><h3>this is header.</h3></div>
+*/
+```
+
+## API
+
+### Methods
+
+### `parse(content: string, parseOptions?: IJsParseOptions) : IJsNode`
+
+parse html code to AST, it's a pointer.
+
+---
+
+### `IJsParseOptions`
+
+```typescript
+// static 'parse' method argument options.
+type IJsParserOptions = {
+  allow_self_closing?: boolean;
+  allow_fix_unclose?: boolean;
+  case_sensitive_tagname?: boolean;
+};
+```
+
+- `allow_self_closing`
+
+  if allow not void element use self-closing, e.g.: `<div />`
+
+
+- `allow_fix_unclosed_tag`
+
+  if allow empty tags such as `<div><button class="btn"></div>`,not recommend
+
+
+- `case_sensitive_tagname`
+
+  if true, the tag's name will case-sensitive,that means `<div>` and `</DIV>` are not matched each other.
+
+  
+
+---
+
+### `IJsNode`
+
+### Methods of IJsNode
+
+#### `render(renderOptions?: IJsRenderOptions) : string`
+
+render the ast to html code.
+
+---
+
+#### `IJsRenderOptions`
+
+```typescript
+type IJsRenderOptions = {
+  always_close_void?: boolean;
+  lowercase_tagname?: boolean;
+  minify_spaces?: boolean;
+  remove_attr_quote?: boolean;
+  remove_comment?: boolean;
+  remove_endtag_space?: boolean;
+  inner_html?: boolean;
+  decode_entity?: boolean;
+};
+```
+
+- `always_close_void`
+
+  always use self-closing for void elements.`<meta charset="utf8">` will output `<meta charset="utf8" />`
+
+
+- `lowercase_tagname`
+
+  if true, will always translate the tag's name to lowercase
+
+
+- `minify_spaces`
+
+  if true, will remove all the spaces between tags and minify the text node's repeat spaces into one if not in `pre` tag.
+
+
+- `remove_attr_quote`
+
+  if true, will remove the attribute value's quote `'` or `"`, if the value has special character such as spaces and `<` e.g, it will make no sense.
+
+
+- `remove_comment`
+
+  if true, will remove all comments node.
+
+
+- `remove_endtag_space`
+
+  if true, will remove the tag's end spaces, `<div></div >` will output `<div></div>`
+
+
+- `inner_html`
+
+  if true,will output the tag's inner html.
+
+  为 true 的情况下，将获取 innerHTML.
+
+- `decode_entity`
+
+  if true, will decode the entity text to an unicode character.
+
+
+---
+
+### `toJson() : IJsNodeTree`
+
+return a json data from the pointer after call the `parse` method.
+
+```typescript
+type IJsNodeTree = {
+  uuid?: string; // the tag's uuid, only for element tag node.
+  depth: number; // the node's depth of the nested.
+  node_type: NodeType;
+  begin_at: CodePosAt;
+  end_at: CodePosAt;
+  content?: Array<string>; // content character
+  end_tag?: IJsNodeTree; // the closed tag
+  meta?: IJsNodeTagMeta; // tag meta information.
+  childs?: Array<IJsNodeTree>; // the childs of the tag.
+};
+```
+
+---
+
+### `toString() : string`
+
+return the string of the json data, like `JSON.stringify()`, you can use `JSON.parse()` in javascript to get the json data,is same as the `toJSON()`.
+
+
+---
+
+### `getTagByUuid(uuid:string) : IJsNode`
+
+return the tag node by uuid.
+
+
+---
+
+### `isAloneTag: boolean`
+
+check if the node is a tag node without child tags, e.g. `<div>abc</div>`
+
+---
+
+## License
+
+[MIT License](./LICENSE).
